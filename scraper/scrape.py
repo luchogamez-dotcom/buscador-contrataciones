@@ -2,7 +2,7 @@
 
 Uso:  python scraper/scrape.py [--salida site/data/menores.json] [--previo URL_O_RUTA]
 Variables opcionales: PAGINAS (max paginas por corrida, 450), DIAS (dias a conservar, 120),
-DETALLES (max fichas de detalle por corrida para obtener la region, 300).
+DETALLES (max fichas de detalle por corrida para obtener la region, 600).
 """
 import argparse, json, os, re, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -103,6 +103,9 @@ class Cliente:
         return r.json()
 
 
+CAB_PREVIA = {}
+
+
 def cargar_previo(ruta):
     if not ruta:
         return {}
@@ -113,6 +116,8 @@ def cargar_previo(ruta):
         else:
             with open(ruta, encoding="utf-8") as f:
                 d = json.load(f)
+        global CAB_PREVIA
+        CAB_PREVIA = {k: v for k, v in d.items() if k != "items"}
         return {str(x["id"]): x for x in d.get("items", []) if x.get("id") is not None}
     except Exception as e:
         print("Sin datos previos:", e)
@@ -132,7 +137,8 @@ def main():
     corte = (ahora - timedelta(days=DIAS)).strftime("%Y-%m-%d")
     # Si lo guardado aun no llega hasta el corte (p. ej. al ampliar el historial), se sigue
     # paginando hacia atras en vez de parar tras 5 paginas sin novedades.
-    cubierto = bool(datos) and min((x.get("pub") or "9") for x in datos.values()) <= corte
+    desde = CAB_PREVIA.get("historial_desde") or ""
+    cubierto = bool(datos) and bool(desde) and desde <= corte
     print("Historial completo hasta", corte, ":", "si" if cubierto else "no, completando hacia atras")
     total, nuevos, campos, pag_total = None, 0, None, 0
     for anio in range(ahora.year, int(corte[:4]) - 1, -1):
@@ -141,7 +147,12 @@ def main():
             if pag_total >= MAXPAG:
                 break
             pag_total += 1
-            j = c.get({"anio": anio, "palabra_clave": "", "orden": 2, "page": pag, "page_size": PER})
+            try:
+                j = c.get({"anio": anio, "palabra_clave": "", "orden": 2, "page": pag, "page_size": PER})
+            except Exception as e:  # se guarda lo obtenido hasta aqui
+                print("Error al leer la pagina", pag, "-", str(e).splitlines()[0][:200])
+                pag_total = MAXPAG
+                break
             filas = j.get("data") or []
             if total is None:
                 total = (j.get("pageable") or {}).get("totalElements")
@@ -159,7 +170,10 @@ def main():
             mas_vieja = min((fecha(r.get("fecPublica")) or "9") for r in filas) if filas else ""
             print(f"{anio} pagina {pag}: {len(filas)} filas, {n} nuevas, hasta {mas_vieja[:10]}")
             sin_nuevos = sin_nuevos + 1 if n == 0 else 0
-            if len(filas) < PER or (mas_vieja and mas_vieja[:10] < corte):
+            if mas_vieja and mas_vieja[:10] < corte:
+                desde = mas_vieja[:10]
+                break
+            if len(filas) < PER:
                 break
             # Con historial completo, 5 paginas seguidas sin novedades bastan (ya se refrescaron sus estados).
             if cubierto and sin_nuevos >= 5:
@@ -171,7 +185,7 @@ def main():
     items = [x for x in datos.values() if (x.get("pub") or "9") >= corte or (x.get("fin") or "") >= hoy]
     items.sort(key=lambda x: x.get("pub", ""), reverse=True)
     detalles.completar(c, items)
-    guardar(a.salida, {"actualizado": hoy, "total_buscador": total, "campos_origen": campos}, items)
+    guardar(a.salida, {"actualizado": hoy, "historial_desde": desde, "total_buscador": total, "campos_origen": campos}, items)
     print(f"Guardados {len(items)} registros ({nuevos} nuevos) en {a.salida}")
     if not items:
         sys.exit("No se obtuvo ningun registro")

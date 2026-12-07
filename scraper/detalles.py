@@ -8,7 +8,7 @@ import json, os, time
 
 URL = "https://prod6.seace.gob.pe/v1/s8uit-services/buscadorpublico/contrataciones/listar-completo"
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "detalles.json")
-TOPE = int(os.environ.get("DETALLES", "300"))
+TOPE = int(os.environ.get("DETALLES", "600"))
 PAUSA = 2.0
 
 
