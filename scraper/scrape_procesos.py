@@ -6,7 +6,9 @@ Variables opcionales: PAGINAS_P (max paginas por corrida, 150), DIAS (dias a con
 import argparse, json, os, re, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 
-API = "https://contratacionesabiertas.oece.gob.pe/api/v1/releasesAfter?format=json&order=desc"
+# /releases viene ordenado por fecha descendente (20 por pagina, paginacion con links.next).
+# /releasesAfter NO esta ordenado por fecha: devolvia releases de 2024 en la primera pagina.
+API = "https://contratacionesabiertas.oece.gob.pe/api/v1/releases?format=json"
 MAXPAG = int(os.environ.get("PAGINAS_P", "150"))
 DIAS = int(os.environ.get("DIAS", "120"))
 PE = timezone(timedelta(hours=-5))
@@ -82,6 +84,8 @@ def fusionar(x, r):
             x["adj"] = tot
     if not x.get("pub"):
         x["pub"] = fecha(r.get("date"))
+    if not x.get("est") and x.get("id"):  # la API ya no trae tender.status
+        x["est"] = "Convocado"
     return x
 
 

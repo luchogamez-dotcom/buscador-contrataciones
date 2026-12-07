@@ -47,9 +47,10 @@ def compacto(r):
         monto = None
     return {k: v for k, v in {
         "id": r.get("idContrato") or r.get("id"),
-        "nro": r.get("nroContratacion") or "",
-        "desc": (r.get("desContratacion") or "").strip(),
-        "obj": r.get("nomObjetoContrato") or r.get("desObjetoContrato") or "",
+        # En la API, desContratacion es la nomenclatura (CM-941-2026-...) y desObjetoContrato la descripcion.
+        "nro": (r.get("desContratacion") or str(r.get("nroContratacion") or "")).strip(),
+        "desc": (r.get("desObjetoContrato") or "").strip(),
+        "obj": r.get("nomObjetoContrato") or "",
         "ent": (r.get("nomEntidad") or "").strip(),
         "est": r.get("nomEstadoContrato") or "",
         "pub": fecha(r.get("fecPublica")),
