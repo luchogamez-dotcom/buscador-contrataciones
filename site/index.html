@@ -48,6 +48,7 @@ td.d{white-space:nowrap;font-variant-numeric:tabular-nums}
 .st{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--pan);white-space:nowrap}
 .st.v{background:var(--okbg);color:var(--ok)}.st.w{background:var(--warnbg);color:var(--warn)}
 .cp{font:500 12px Inter,sans-serif;border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:6px;padding:2px 6px;cursor:pointer;margin-left:4px}
+a.cp{text-decoration:none;display:inline-block}
 .pg{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:16px}
 .empty{padding:40px 10px;text-align:center;color:var(--mut)}
 details{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;font-weight:600;min-height:32px}
@@ -95,7 +96,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <div class="pg"><button class="btn" id="prev" type="button">Anterior</button><span id="pgi" class="sub"></span><button class="btn" id="next" type="button">Siguiente</button></div>
 
 <details><summary>Cómo cotizar y de dónde salen los datos</summary>
-<p>Para ver los términos de referencia y enviar tu cotización, busca el número de contratación (botón Copiar) en el <a href="https://prod6.seace.gob.pe/buscador-publico/contrataciones" target="_blank" rel="noopener">buscador público de contratos menores del SEACE</a>. Para cotizar necesitas RNP vigente y usuario SEACE.</p>
+<p>Para ver los términos de referencia y enviar tu cotización, usa el enlace «Ver en SEACE» de cada fila, o busca el número de contratación (botón Copiar) en el<a href="https://prod6.seace.gob.pe/buscador-publico/contrataciones" target="_blank" rel="noopener">buscador público de contratos menores del SEACE</a>. Para cotizar necesitas RNP vigente y usuario SEACE.</p>
 <p class="hint">Esta página guarda las contrataciones publicadas en los últimos 120 días y las que siguen abiertas. "Abiertas" se calcula con la fecha y hora de fin de cotización (hora de Lima).</p>
 </details>
 </section>
@@ -136,7 +137,7 @@ const o=$('ord').value;VIEW.sort(o==='pd'?(a,b)=>(b.pub||'').localeCompare(a.pub
 const ab48=shift(NOW,48);$('k1').textContent=VIEW.length.toLocaleString('es-PE');$('k2').textContent=VIEW.filter(open).length.toLocaleString('es-PE');$('k3').textContent=VIEW.filter(x=>open(x)&&x.fin<=ab48).length.toLocaleString('es-PE');
 page=0;draw();save()}
 function draw(){const pages=Math.max(1,Math.ceil(VIEW.length/PER));page=Math.min(page,pages-1);const rows=VIEW.slice(page*PER,page*PER+PER),soon=shift(NOW,48);
-$('tb').innerHTML=rows.length?rows.map((x,i)=>{const op=open(x);return '<tr><td class="d">'+esc(show(x.pub))+'</td><td><div class="ttl">'+esc(x.desc||'(sin descripción)')+'</div><div class="sub">'+esc(x.ent)+'</div><div class="sub">'+esc(x.nro)+(x.nro?'<button type="button" class="cp" data-c="'+esc(x.nro)+'">Copiar</button>':'')+(x.monto!=null?' · S/ '+esc(Math.round(x.monto).toLocaleString('es-PE')):'')+'</div></td><td>'+esc(x.obj)+'</td><td class="d">'+esc(show(x.fin))+'</td><td><span class="st'+(op?(x.fin<=soon?' w':' v'):'')+'">'+esc(op?(x.fin<=soon?'Cierra pronto':'Abierta'):(x.est||'—'))+'</span></td></tr>'}).join(''):'<tr><td colspan="5" class="empty">'+(DATA.length?'Ninguna contratación coincide con estos filtros.':'Sin datos todavía.')+'</td></tr>';
+$('tb').innerHTML=rows.length?rows.map((x,i)=>{const op=open(x);return '<tr><td class="d">'+esc(show(x.pub))+'</td><td><div class="ttl">'+esc(x.desc||'(sin descripción)')+'</div><div class="sub">'+esc(x.ent)+'</div><div class="sub">'+esc(x.nro)+(x.nro?'<button type="button" class="cp" data-c="'+esc(x.nro)+'">Copiar</button>':'')+(x.id!=null?'<a class="cp" href="https://prod6.seace.gob.pe/buscador-publico/contrataciones/'+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">Ver en SEACE</a>':'')+(x.monto!=null?' · S/ '+esc(Math.round(x.monto).toLocaleString('es-PE')):'')+'</div></td><td>'+esc(x.obj)+'</td><td class="d">'+esc(show(x.fin))+'</td><td><span class="st'+(op?(x.fin<=soon?' w':' v'):'')+'">'+esc(op?(x.fin<=soon?'Cierra pronto':'Abierta'):(x.est||'—'))+'</span></td></tr>'}).join(''):'<tr><td colspan="5" class="empty">'+(DATA.length?'Ninguna contratación coincide con estos filtros.':'Sin datos todavía.')+'</td></tr>';
 $('pgi').textContent='Página '+(page+1)+' de '+pages;$('prev').disabled=page===0;$('next').disabled=page>=pages-1;
 $('cnt').textContent=VIEW.length.toLocaleString('es-PE')+' de '+DATA.length.toLocaleString('es-PE')+' contrataciones guardadas'}
 
