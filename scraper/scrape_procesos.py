@@ -144,9 +144,13 @@ def main():
     items = [x for x in datos.values() if (x.get("pub") or "9") >= corte]
     items.sort(key=lambda x: x.get("pub", ""), reverse=True)
     os.makedirs(os.path.dirname(a.salida) or ".", exist_ok=True)
-    with open(a.salida, "w", encoding="utf-8") as f:
-        json.dump({"actualizado": ahora.strftime("%Y-%m-%dT%H:%M"), "ultima_release": nueva_ultima or hasta, "items": items},
-                  f, ensure_ascii=False, separators=(",", ":"))
+    cab = {"actualizado": ahora.strftime("%Y-%m-%dT%H:%M"), "ultima_release": nueva_ultima or hasta}
+    tmp = a.salida + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:  # un registro por linea: GitHub guarda solo las diferencias
+        f.write(json.dumps(cab, ensure_ascii=False, separators=(",", ":"))[:-1] + ',"items":[\n')
+        f.write(",\n".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in items))
+        f.write("\n]}\n")
+    os.replace(tmp, a.salida)
     print(f"Guardados {len(items)} procesos ({vistas} releases nuevas) en {a.salida}")
     if not items:
         sys.exit("No se obtuvo ningun proceso")

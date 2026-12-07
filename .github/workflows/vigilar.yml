@@ -1,0 +1,19 @@
+name: Vigilar actualizacion
+# Cada 2 horas revisa que la PC siga subiendo datos. Si menores.json tiene mas de 8 horas,
+# abre un issue (GitHub avisa por correo al dueno del repositorio) y lo cierra cuando se pone al dia.
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/vigilar.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}

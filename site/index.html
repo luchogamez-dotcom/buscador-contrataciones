@@ -88,8 +88,9 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <div class="chips" style="margin-top:8px" id="rng"><button type="button" class="chip" data-r="0">Hoy</button><button type="button" class="chip" data-r="7">7 días</button><button type="button" class="chip" data-r="30">30 días</button></div>
 <label for="reg">Región</label><select id="reg"><option value="">Todas</option></select>
 <label for="est">Estado</label><select id="est"><option value="">Todos</option></select>
-<p class="hint">Las contrataciones menores no traen monto ni región. Con un monto máximo de 8 UIT (S/ 44,000) o más siguen apareciendo; con un monto mínimo o una región, se ocultan. UIT 2026 = S/ 5,500.</p>
-<div class="two" style="margin-top:16px"><button class="btn" type="reset" id="clr">Limpiar</button><button class="btn" type="button" id="cp">Copiar CSV</button></div>
+<p class="hint">Las contrataciones menores no traen monto: con un monto máximo de 8 UIT (S/ 44,000) o más siguen apareciendo; con un monto mínimo, se ocultan. Su región sale del lugar de entrega de cada ficha.<span id="mh"></span> UIT 2026 = S/ 5,500.</p>
+<div class="two" style="margin-top:16px"><button class="btn" type="reset" id="clr">Limpiar</button><button class="btn" type="button" id="xl">Descargar Excel</button></div>
+<button class="btn" type="button" id="cp" style="width:100%;margin-top:8px">Copiar CSV</button>
 <p class="hint" id="cpmsg" aria-live="polite"></p>
 </form>
 
@@ -133,7 +134,7 @@ const esRx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function cargarRubros(j){RUB=Object.entries((j&&j.rubros)||{}).map(([n,ws])=>[n,(Array.isArray(ws)?ws:[]).map(w=>esRx(norm(w).trim())).filter(Boolean)]).filter(([,ws])=>ws.length).map(([n,ws])=>({n,rx:new RegExp('(^|[^a-z0-9])('+ws.join('|')+')')}))}
 const rubros=x=>x._r??=(()=>{const h=norm(x.desc);return RUB.filter(r=>r.rx.test(h)).map(r=>r.n)})();
 
-function menor(x){return{t:'m',key:'m'+x.id,id:x.id,nro:S(x.nro),desc:S(x.desc),ent:S(x.ent),obj:objN(x.obj),met:'Contratación menor (≤ 8 UIT)',reg:'',monto:null,mon:'',pub:S(x.pub),fin:S(x.fin),est:S(x.est),prov:'',adj:null}}
+function menor(x){return{t:'m',key:'m'+x.id,id:x.id,nro:S(x.nro),desc:S(x.desc),ent:S(x.ent),obj:objN(x.obj),met:'Contratación menor (≤ 8 UIT)',reg:S(x.reg),pv:S(x.prov),regs:Array.isArray(x.regs)?x.regs:null,monto:null,mon:'',pub:S(x.pub),fin:S(x.fin),est:S(x.est),prov:'',adj:null}}
 function proceso(x){let fin=S(x.fin);if(fin.endsWith('T00:00'))fin=fin.slice(0,11)+'23:59';const m=typeof x.monto==='number'&&x.monto>0?x.monto:null;
 return{t:'p',key:'p'+x.ocid,ocid:x.ocid,nro:S(x.nro),desc:S(x.desc),ent:S(x.ent),obj:objN(x.obj),met:S(x.met),reg:S(x.reg),monto:m,res:m==null,mon:S(x.mon),pub:S(x.pub),fin,est:S(x.est),prov:S(x.prov),adj:typeof x.adj==='number'&&x.adj>0?x.adj:null}}
 
@@ -152,7 +153,7 @@ $('obj').innerHTML=objs.map(o=>'<button type="button" class="chip" aria-pressed=
 $('uit').innerHTML=[null,8,50,100,200,400].map(u=>'<button type="button" class="chip" aria-pressed="'+(uitSel===u)+'" data-u="'+(u??'')+'">'+(u==null?'Sin tope':'≤ '+u+' UIT')+'</button>').join('');marks();run()}
 
 function run(){NOW=limaNow();const q=norm($('q').value).split(/\s+/).filter(Boolean),en=norm($('ent').value).trim(),met=$('met').value,est=$('est').value,reg=$('reg').value,d1=$('d1').value,d2=$('d2').value,ab=$('abiertas').checked,rb=$('rubro').checked,mn=num($('mmin').value),mxi=num($('mmax').value),mx=!isNaN(mxi)?mxi:uitSel?uitSel*UIT:NaN;
-VIEW=DATA.filter(x=>{if(tipo&&x.t!==tipo)return false;if(ab&&!open(x))return false;if(rb&&!rubros(x).length)return false;if(objSel.size&&!objSel.has(x.obj))return false;if(met&&x.met!==met)return false;if(est&&x.est!==est)return false;if(reg&&x.reg!==reg)return false;
+VIEW=DATA.filter(x=>{if(tipo&&x.t!==tipo)return false;if(ab&&!open(x))return false;if(rb&&!rubros(x).length)return false;if(objSel.size&&!objSel.has(x.obj))return false;if(met&&x.met!==met)return false;if(est&&x.est!==est)return false;if(reg&&x.reg!==reg&&!(x.regs&&x.regs.includes(reg)))return false;
 const p=(x.pub||'').slice(0,10);if(d1&&(!p||p<d1))return false;if(d2&&(!p||p>d2))return false;
 if(x.t==='m'){if(!isNaN(mn)&&mn>0)return false;if(!isNaN(mx)&&mx<TOPE)return false}
 else{if(!isNaN(mn)&&!(x.monto>=mn))return false;if(!isNaN(mx)&&!(x.monto!=null&&x.monto<=mx))return false}
@@ -164,7 +165,7 @@ page=0;draw();save()}
 
 function link(x){return x.t==='m'?(x.id!=null?'<a class="cp" href="https://prod6.seace.gob.pe/buscador-publico/contrataciones/'+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">Ver en SEACE</a>':''):(x.ocid?'<a class="cp" href="https://contratacionesabiertas.oece.gob.pe/proceso/'+encodeURIComponent(x.ocid)+'" target="_blank" rel="noopener">Ver ficha</a>':'')}
 function draw(){const pages=Math.max(1,Math.ceil(VIEW.length/PER));page=Math.min(page,pages-1);const rows=VIEW.slice(page*PER,page*PER+PER),soon=shift(NOW,48);
-$('tb').innerHTML=rows.length?rows.map(x=>{const op=open(x);return '<tr><td class="d">'+esc(show(x.pub))+'</td><td><span class="tg '+x.t+'">'+TIPO[x.t]+'</span>'+rubros(x).map(r=>'<span class="tg r">'+esc(r)+'</span>').join('')+'<div class="ttl">'+esc(x.desc||'(sin descripción)')+'</div><div class="sub">'+esc(x.ent)+'</div><div class="sub">'+esc([x.nro,x.t==='p'?x.met:''].filter(Boolean).join(' · '))+(x.nro?'<button type="button" class="cp" data-c="'+esc(x.nro)+'">Copiar</button>':'')+link(x)+'</div>'+(x.prov?'<div class="sub">Buena pro: '+esc(x.prov)+(x.adj?' · '+esc(fmt(x.adj,x.mon)):'')+'</div>':'')+'</td><td>'+esc(x.obj)+'</td><td>'+esc(x.reg)+'</td><td class="n">'+(x.t==='m'?'<span class="sub">≤ 8 UIT</span>':x.res?'<span class="sub">Reservado</span>':esc(fmt(x.monto,x.mon)))+'</td><td class="d">'+esc(show(x.fin))+'</td><td><span class="st'+(op?(x.fin<=soon?' w':' v'):'')+'">'+esc(op?(x.fin<=soon?'Cierra pronto':'Abierta'):(x.est||'—'))+'</span></td></tr>'}).join(''):'<tr><td colspan="7" class="empty">'+(DATA.length?'Ninguna contratación coincide con estos filtros.':'Sin datos todavía.')+'</td></tr>';
+$('tb').innerHTML=rows.length?rows.map(x=>{const op=open(x);return '<tr><td class="d">'+esc(show(x.pub))+'</td><td><span class="tg '+x.t+'">'+TIPO[x.t]+'</span>'+rubros(x).map(r=>'<span class="tg r">'+esc(r)+'</span>').join('')+'<div class="ttl">'+esc(x.desc||'(sin descripción)')+'</div><div class="sub">'+esc(x.ent)+'</div><div class="sub">'+esc([x.nro,x.t==='p'?x.met:''].filter(Boolean).join(' · '))+(x.nro?'<button type="button" class="cp" data-c="'+esc(x.nro)+'">Copiar</button>':'')+link(x)+'</div>'+(x.prov?'<div class="sub">Buena pro: '+esc(x.prov)+(x.adj?' · '+esc(fmt(x.adj,x.mon)):'')+'</div>':'')+'</td><td>'+esc(x.obj)+'</td><td>'+esc(x.regs?x.regs.join(', '):x.reg)+(x.pv&&!x.regs?'<div class="sub">'+esc(x.pv)+'</div>':'')+'</td><td class="n">'+(x.t==='m'?'<span class="sub">≤ 8 UIT</span>':x.res?'<span class="sub">Reservado</span>':esc(fmt(x.monto,x.mon)))+'</td><td class="d">'+esc(show(x.fin))+'</td><td><span class="st'+(op?(x.fin<=soon?' w':' v'):'')+'">'+esc(op?(x.fin<=soon?'Cierra pronto':'Abierta'):(x.est||'—'))+'</span></td></tr>'}).join(''):'<tr><td colspan="7" class="empty">'+(DATA.length?'Ninguna contratación coincide con estos filtros.':'Sin datos todavía.')+'</td></tr>';
 $('pgi').textContent='Página '+(page+1)+' de '+pages;$('prev').disabled=page===0;$('next').disabled=page>=pages-1;
 $('cnt').textContent=VIEW.length.toLocaleString('es-PE')+' de '+DATA.length.toLocaleString('es-PE')+' contrataciones guardadas'}
 
@@ -181,14 +182,32 @@ $('tb').onclick=async e=>{const b=e.target.closest('[data-c]');if(!b)return;try{
 $('cp').onclick=async()=>{const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const txt=['Tipo,Rubro,Publicado,Número,Entidad,Descripción,Objeto,Procedimiento,Región,Monto,Moneda,Cierre,Estado,Buena pro,Enlace'].concat(VIEW.slice(0,5000).map(x=>[TIPO[x.t],rubros(x).join(' / '),show(x.pub),x.nro,x.ent,x.desc,x.obj,x.met,x.reg,x.monto??'',x.monto!=null?(x.mon||'PEN'):'',show(x.fin),x.est,x.prov,(link(x).match(/href="([^"]+)"/)||[])[1]||''].map(c).join(','))).join('\n');
 try{await navigator.clipboard.writeText(txt);$('cpmsg').textContent='Copiado: '+Math.min(VIEW.length,5000).toLocaleString('es-PE')+' filas. Pégalo en Excel o Sheets.'}catch(_){$('cpmsg').textContent='Tu navegador no permitió copiar.'}};
 
-const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',XLSX_SRI='sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==';
+let xlsxP=null;const loadX=()=>xlsxP??=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=XLSX_URL;s.integrity=XLSX_SRI;s.crossOrigin='anonymous';s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxP=null;ko(new Error('xlsx'))};document.head.appendChild(s)});
+$('xl').onclick=async()=>{const b=$('xl');b.disabled=true;b.textContent='Preparando…';try{const X=await loadX();
+const rows=VIEW.map(x=>({'Tipo':TIPO[x.t],'Rubro':rubros(x).join(' / '),'Publicado':show(x.pub),'Número':x.nro,'Entidad':x.ent,'Descripción':x.desc,'Objeto':x.obj,'Procedimiento':x.met,'Región':x.regs?x.regs.join(', '):x.reg,'Provincia':x.pv||'','Monto':x.monto??'','Moneda':x.monto!=null?(x.mon||'PEN'):'','Cierre':show(x.fin),'Estado':open(x)?'Abierta':x.est,'Buena pro':x.prov,'Enlace':(link(x).match(/href="([^"]+)"/)||[])[1]||''}));
+const ws=X.utils.json_to_sheet(rows);ws['!cols']=[14,22,16,26,40,70,12,28,14,14,12,8,16,14,40,60].map(w=>({wch:w}));ws['!autofilter']={ref:ws['!ref']};
+const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Contrataciones');X.writeFile(wb,'contrataciones_'+NOW.slice(0,10)+'.xlsx');$('cpmsg').textContent='Excel descargado: '+rows.length.toLocaleString('es-PE')+' filas.'}
+catch(_){$('cpmsg').textContent='No se pudo generar el Excel (revisa tu conexión a internet).'}b.disabled=false;b.textContent='Descargar Excel'};
+
+const MB=n=>(n/1048576).toFixed(1).replace('.',',')+' MB';let cargado={};
+const prog=()=>{const t=Object.values(cargado).reduce((s,v)=>s+v,0);$('src').textContent='Cargando datos… '+MB(t)};
+async function get(u){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);if(!r.body||!r.body.getReader)return r.json();
+const rd=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;cargado[u]=n;prog()}
+const all=new Uint8Array(n);let o=0;for(const p of parts){all.set(p,o);o+=p.length}return JSON.parse(new TextDecoder().decode(all))}
+const edad=a=>{if(!a)return 0;return (new Date(limaNow()+':00Z')-new Date(a.slice(0,16)+':00Z'))/36e5};
 Promise.allSettled([get('data/menores.json'),get('data/procesos.json'),get('rubro.json')]).then(([a,b,r])=>{
-const src=[],fail=[];
+const src=[],fail=[],viejo=[];
+if(a.status==='fulfilled'&&edad(S(a.value.actualizado))>7)viejo.push(show(S(a.value.actualizado)));
+if(b.status==='fulfilled'&&edad(S(b.value.actualizado))>7)viejo.push(show(S(b.value.actualizado)));
 if(r.status==='fulfilled')cargarRubros(r.value);else{$('rubro').disabled=true;$('rubh').textContent='No se pudo leer rubro.json.'}
 if(a.status==='fulfilled'){const m=(a.value.items||[]).map(menor);DATA=DATA.concat(m);src.push('Menores: '+show(S(a.value.actualizado))+' ('+m.length.toLocaleString('es-PE')+')')}else fail.push('las contrataciones menores');
 if(b.status==='fulfilled'){const p=(b.value.items||[]).map(proceso);DATA=DATA.concat(p);src.push('Procesos: '+show(S(b.value.actualizado))+' ('+p.length.toLocaleString('es-PE')+')')}else fail.push('los procesos mayores a 8 UIT');
 $('src').textContent=src.length?'Actualizado (hora de Lima) · '+src.join(' · '):'No se pudieron cargar los datos.';
-if(fail.length){const n=$('note');n.hidden=false;n.textContent='No se pudieron cargar '+fail.join(' ni ')+'. Se muestra lo demás; vuelve a intentar en unos minutos.'}
+const avisos=[];if(fail.length)avisos.push('No se pudieron cargar '+fail.join(' ni ')+'. Se muestra lo demás; vuelve a intentar en unos minutos.');
+if(viejo.length)avisos.push('Los datos no se actualizan desde hace más de 7 horas (última vez: '+viejo.join(' / ')+'). Revisa que la PC del recolector esté encendida y con la sesión abierta.');
+if(avisos.length){const n=$('note');n.hidden=false;n.textContent=avisos.join(' ')}
+const sinReg=DATA.filter(x=>x.t==='m'&&!x.reg).length;$('mh').textContent=sinReg?' Aún hay '+sinReg.toLocaleString('es-PE')+' sin región: se completan en las próximas actualizaciones y, mientras tanto, se ocultan al elegir una región.':'';
 setup()});
 }
 </script>

@@ -1,15 +1,18 @@
 """Recolecta contrataciones menores (<= 8 UIT) del buscador publico del SEACE / Pladicop.
 
 Uso:  python scraper/scrape.py [--salida site/data/menores.json] [--previo URL_O_RUTA]
-Variables opcionales: PAGINAS (max paginas por corrida, 80), DIAS (dias a conservar, 120).
+Variables opcionales: PAGINAS (max paginas por corrida, 450), DIAS (dias a conservar, 120),
+DETALLES (max fichas de detalle por corrida para obtener la region, 300).
 """
 import argparse, json, os, re, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import detalles
 
 PAGE = "https://prod6.seace.gob.pe/buscador-publico/contrataciones"
 API = "https://prod6.seace.gob.pe/v1/s8uit-services/buscadorpublico/contrataciones/buscador"
 PER = 100
-MAXPAG = int(os.environ.get("PAGINAS", "80"))
+MAXPAG = int(os.environ.get("PAGINAS", "450"))
 DIAS = int(os.environ.get("DIAS", "120"))
 PE = timezone(timedelta(hours=-5))
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36"
@@ -84,17 +87,17 @@ class Cliente:
         self.pw.wait_for_timeout(2500)
         print("Usando navegador (Playwright)")
 
-    def get(self, params):
+    def get(self, params, url=API):
         if self.pw is None:
             try:
-                r = self.s.get(API, params=params, timeout=60)
+                r = self.s.get(url, params=params, timeout=60)
                 if r.status_code == 200 and r.headers.get("content-type", "").startswith("application/json"):
                     return r.json()
                 print("requests devolvio", r.status_code, r.headers.get("content-type"))
             except Exception as e:
                 print("requests fallo:", e)
             self._navegador()
-        r = self.pw.request.get(API, params=params, timeout=60000)
+        r = self.pw.request.get(url, params=params, timeout=60000)
         if r.status != 200:
             raise RuntimeError(f"HTTP {r.status}")
         return r.json()
@@ -125,41 +128,64 @@ def main():
     previos = len(datos)
     print("Registros previos:", previos)
     c = Cliente()
-    anio = datetime.now(PE).year
-    total, nuevos, sin_nuevos, campos = None, 0, 0, None
-    for pag in range(1, MAXPAG + 1):
-        j = c.get({"anio": anio, "palabra_clave": "", "orden": 2, "page": pag, "page_size": PER})
-        filas = j.get("data") or []
-        if total is None:
-            total = (j.get("pageable") or {}).get("totalElements")
-            campos = sorted(filas[0].keys()) if filas else []
-            print("Total en el buscador:", total)
-        n = 0
-        for r in filas:
-            x = compacto(r)
-            if x.get("id") is None:
-                continue
-            k = str(x["id"])
-            n += k not in datos
-            datos[k] = x
-        nuevos += n
-        print(f"pagina {pag}: {len(filas)} filas, {n} nuevas")
-        sin_nuevos = sin_nuevos + 1 if n == 0 else 0
-        # Con datos previos, 5 paginas seguidas sin novedades bastan (ya se refrescaron sus estados).
-        if len(filas) < PER or (previos and sin_nuevos >= 5):
-            break
-        time.sleep(0.6)
     ahora = datetime.now(PE)
     corte = (ahora - timedelta(days=DIAS)).strftime("%Y-%m-%d")
+    # Si lo guardado aun no llega hasta el corte (p. ej. al ampliar el historial), se sigue
+    # paginando hacia atras en vez de parar tras 5 paginas sin novedades.
+    cubierto = bool(datos) and min((x.get("pub") or "9") for x in datos.values()) <= corte
+    print("Historial completo hasta", corte, ":", "si" if cubierto else "no, completando hacia atras")
+    total, nuevos, campos, pag_total = None, 0, None, 0
+    for anio in range(ahora.year, int(corte[:4]) - 1, -1):
+        sin_nuevos = 0
+        for pag in range(1, MAXPAG + 1):
+            if pag_total >= MAXPAG:
+                break
+            pag_total += 1
+            j = c.get({"anio": anio, "palabra_clave": "", "orden": 2, "page": pag, "page_size": PER})
+            filas = j.get("data") or []
+            if total is None:
+                total = (j.get("pageable") or {}).get("totalElements")
+                campos = sorted(filas[0].keys()) if filas else []
+                print("Total en el buscador:", total)
+            n = 0
+            for r in filas:
+                x = compacto(r)
+                if x.get("id") is None:
+                    continue
+                k = str(x["id"])
+                n += k not in datos
+                datos[k] = {**datos.get(k, {}), **x}  # conserva region ya obtenida
+            nuevos += n
+            mas_vieja = min((fecha(r.get("fecPublica")) or "9") for r in filas) if filas else ""
+            print(f"{anio} pagina {pag}: {len(filas)} filas, {n} nuevas, hasta {mas_vieja[:10]}")
+            sin_nuevos = sin_nuevos + 1 if n == 0 else 0
+            if len(filas) < PER or (mas_vieja and mas_vieja[:10] < corte):
+                break
+            # Con historial completo, 5 paginas seguidas sin novedades bastan (ya se refrescaron sus estados).
+            if cubierto and sin_nuevos >= 5:
+                break
+            time.sleep(0.6)
+        if cubierto or pag_total >= MAXPAG:
+            break
     hoy = ahora.strftime("%Y-%m-%dT%H:%M")
     items = [x for x in datos.values() if (x.get("pub") or "9") >= corte or (x.get("fin") or "") >= hoy]
     items.sort(key=lambda x: x.get("pub", ""), reverse=True)
-    os.makedirs(os.path.dirname(a.salida) or ".", exist_ok=True)
-    with open(a.salida, "w", encoding="utf-8") as f:
-        json.dump({"actualizado": hoy, "total_buscador": total, "campos_origen": campos, "items": items}, f, ensure_ascii=False, separators=(",", ":"))
+    detalles.completar(c, items)
+    guardar(a.salida, {"actualizado": hoy, "total_buscador": total, "campos_origen": campos}, items)
     print(f"Guardados {len(items)} registros ({nuevos} nuevos) en {a.salida}")
     if not items:
         sys.exit("No se obtuvo ningun registro")
+
+
+def guardar(ruta, cab, items):
+    """Un registro por linea: GitHub guarda solo las diferencias entre versiones."""
+    os.makedirs(os.path.dirname(ruta) or ".", exist_ok=True)
+    tmp = ruta + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(cab, ensure_ascii=False, separators=(",", ":"))[:-1] + ',"items":[\n')
+        f.write(",\n".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in items))
+        f.write("\n]}\n")
+    os.replace(tmp, ruta)
 
 
 if __name__ == "__main__":

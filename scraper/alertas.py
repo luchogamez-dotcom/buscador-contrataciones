@@ -59,11 +59,27 @@ def mostrar(f):
     return f"{f[8:10]}/{f[5:7]}/{f[:4]} {f[11:16]}" if f else "—"
 
 
-def armar_html(por_rubro, total):
+def fallas(ahora_dt):
+    """Fuentes cuya recoleccion fallo en esta corrida (su archivo no se renovo en la ultima hora)."""
+    out = []
+    for ruta, nombre in (("site/data/menores.json", "contrataciones menores (SEACE)"), ("site/data/procesos.json", "procesos mayores a 8 UIT (OECE)")):
+        try:
+            a = leer(ruta).get("actualizado", "")
+            t = datetime.strptime(a[:16], "%Y-%m-%dT%H:%M").replace(tzinfo=PE)
+            if ahora_dt - t > timedelta(hours=1):
+                out.append(f"No se pudo actualizar {nombre}: los datos son del {mostrar(a)}.")
+        except Exception:
+            out.append(f"No se pudo leer {nombre}.")
+    return out
+
+
+def armar_html(por_rubro, total, avisos=()):
     e = html.escape
     p = [f'<div style="font-family:Arial,sans-serif;font-size:14px;color:#14171c">',
-         f'<h2 style="color:#c8102e;margin:0 0 8px">{total} contrataciones nuevas de tu rubro</h2>',
-         f'<p><a href="{WEB}">Abrir el buscador</a></p>']
+         f'<h2 style="color:#c8102e;margin:0 0 8px">{total} contrataciones nuevas de tu rubro</h2>']
+    for a in avisos:
+        p.append(f'<p style="background:#fdf3dc;padding:8px 12px;border-radius:6px">Aviso: {e(a)}</p>')
+    p.append(f'<p><a href="{WEB}">Abrir el buscador</a></p>')
     n = 0
     for rubro, filas in por_rubro.items():
         p.append(f'<h3 style="margin:18px 0 6px;border-bottom:2px solid #c8102e">{e(rubro)} ({len(filas)})</h3>')
@@ -75,7 +91,8 @@ def armar_html(por_rubro, total):
             m = f" · S/ {monto:,.0f}" if isinstance(monto, (int, float)) and monto > 0 else ""
             p.append('<p style="margin:0 0 12px">'
                      f'<b>{e(x.get("desc") or "(sin descripción)")}</b><br>'
-                     f'<span style="color:#5b6270">{e(x.get("ent", ""))}<br>'
+                     f'<span style="color:#5b6270">{e(x.get("ent", ""))}'
+                     f'{(" · " + e(", ".join(x["regs"]) if x.get("regs") else x["reg"])) if x.get("reg") else ""}<br>'
                      f'{e(x["tipo"])} · {e(str(x.get("nro", "")))}{e(m)} · Cierra: {mostrar(x["fin"])}</span><br>'
                      f'<a href="{e(x["url"])}">{e(x["ver"])}</a></p>')
     if n >= MAX_FILAS:
@@ -120,7 +137,10 @@ def main():
         for x in nuevas:
             por_rubro.setdefault(x["rubros"][0], []).append(x)
         asunto = f"Alertas SEACE: {len(nuevas)} nueva{'s' if len(nuevas) != 1 else ''} de tu rubro"
-        correo.enviar(conf, asunto, armar_html(por_rubro, len(nuevas)))
+        av = fallas(ahora_dt)
+        for a in av:
+            print("Alertas:", a)
+        correo.enviar(conf, asunto, armar_html(por_rubro, len(nuevas), av))
         print("Correo enviado a", conf["destino"])
     vigentes = {x["k"] for x in coinciden}
     with open(ESTADO, "w", encoding="utf-8") as f:

@@ -2,3 +2,4 @@
 __pycache__/
 alertas_enviadas.json
 iconos/
+scraper/cache/
