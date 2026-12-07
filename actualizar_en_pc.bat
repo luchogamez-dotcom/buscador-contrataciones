@@ -13,6 +13,8 @@ git pull --rebase --autostash -q
 .venv\Scripts\python scraper\scrape_procesos.py --salida site\data\procesos.json
 git add site\data
 git commit -q -m "Actualizar datos" && git push -q
+REM Alertas por correo de tu rubro (un fallo aqui no detiene la actualizacion)
+.venv\Scripts\python scraper\alertas.py
 if "%1"=="solo-datos" goto :eof
 start "" http://localhost:8000
 .venv\Scripts\python -m http.server 8000 --directory site

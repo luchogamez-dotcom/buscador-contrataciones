@@ -1,0 +1,10 @@
+{
+  "_ayuda": "Palabras de tu rubro. Se buscan en la descripcion, sin tildes y sin importar mayusculas. Puedes agregar o quitar palabras; respeta las comillas y las comas.",
+  "rubros": {
+    "Combustibles": ["combustible", "diesel", "petroleo", "gasolina", "gasohol", "glp", "lubricante", "aceite de motor", "grasa"],
+    "Ferretería": ["ferreteria", "herramienta", "tuberia", "cemento", "fierro", "clavos", "pintura", "material de construccion", "electricos", "gasfiteria", "candado", "soldadura"],
+    "EPP": ["epp", "equipo de proteccion", "proteccion personal", "casco", "guantes", "botas", "botines", "chaleco", "lentes de seguridad", "mascarilla", "respirador", "tapones", "arnes", "uniforme de seguridad"],
+    "Alquiler de maquinarias": ["alquiler de maquinaria", "alquiler de equipo", "maquinaria pesada", "retroexcavadora", "cargador frontal", "excavadora", "volquete", "motoniveladora", "rodillo", "camion cisterna", "tractor", "horas maquina"],
+    "Consultoría": ["consultoria", "consultor", "expediente tecnico", "supervision de obra", "estudio de", "elaboracion de ficha", "perfil tecnico"]
+  }
+}

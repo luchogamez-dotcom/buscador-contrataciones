@@ -1,2 +1,4 @@
 .venv/
 __pycache__/
+alertas_enviadas.json
+iconos/

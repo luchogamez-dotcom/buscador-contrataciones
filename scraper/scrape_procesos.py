@@ -62,12 +62,16 @@ def fusionar(x, r):
                 x["reg"] = str(reg).strip().title()
     if t:
         v = t.get("value") or {}
+        # En esta API tenderPeriod trae solo el dia de la convocatoria (inicio = fin); el plazo real
+        # que se publica es enquiryPeriod (registro de participantes / consultas).
+        tp, ep = t.get("tenderPeriod") or {}, t.get("enquiryPeriod") or {}
+        fin = tp.get("endDate") if tp.get("endDate") and tp.get("endDate") != tp.get("startDate") else ep.get("endDate") or tp.get("endDate")
         for k, val in {
             "id": t.get("id"), "nro": t.get("title"), "desc": (t.get("description") or "").strip(),
             "obj": CAT.get(re.sub(r"[^a-z]", "", str(t.get("mainProcurementCategory", "")).lower()), t.get("mainProcurementCategory")),
             "met": t.get("procurementMethodDetails"), "monto": v.get("amount"), "mon": v.get("currency"),
             "pub": fecha(t.get("datePublished") or (t.get("tenderPeriod") or {}).get("startDate")),
-            "fin": fecha((t.get("tenderPeriod") or {}).get("endDate")),
+            "fin": fecha(fin),
             "est": ST.get(str(t.get("status", "")).lower(), t.get("status")),
         }.items():
             if val not in (None, ""):
