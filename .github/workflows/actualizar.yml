@@ -1,0 +1,42 @@
+name: Actualizar contrataciones
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # cada 3 horas (hora UTC)
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium
+      - name: Recolectar datos
+        run: |
+          OWNER="${GITHUB_REPOSITORY%%/*}"; REPO="${GITHUB_REPOSITORY#*/}"
+          BASE="https://${OWNER,,}.github.io/${REPO}/data"
+          mkdir -p site/data
+          # Si un recolector falla, se conserva la ultima version publicada de sus datos.
+          python scraper/scrape.py --salida site/data/menores.json --previo "$BASE/menores.json" \
+            || curl -sfL "$BASE/menores.json" -o site/data/menores.json || echo "::warning::menores sin datos"
+          python scraper/scrape_procesos.py --salida site/data/procesos.json --previo "$BASE/procesos.json" \
+            || curl -sfL "$BASE/procesos.json" -o site/data/procesos.json || echo "::warning::procesos sin datos"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

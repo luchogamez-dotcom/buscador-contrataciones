@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contrataciones menores 8 UIT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de trabajo para proveedores, sobria y rápida.
+   IDEA: un tablón de convocatorias del Estado: franja roja, filtros como formulario oficial.
+   PICTURE: la propia lista de contrataciones, con las abiertas para cotizar destacadas.
+   COLOUR and TYPE: blanco, tinta #14171c, rojo Perú #c8102e como acento; Archivo + Inter.
+   LAYOUT: franja superior con título y estado de los datos; filtros a la izquierda, resultados a la derecha; apilado en móvil. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#14171c,#eceef1);--mut:light-dark(#5b6270,#9aa2ad);--line:light-dark(#e3e5e9,#2a2e35);--pan:light-dark(#f5f6f8,#1a1d22);--red:#c8102e;--redbg:light-dark(#fbe9ec,#3a1419);--ok:light-dark(#1f6f43,#6fd39b);--okbg:light-dark(#e6f4ec,#163323);--warn:light-dark(#8a5a00,#f2c66d);--warnbg:light-dark(#fdf3dc,#3a2c0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,Inter,sans-serif;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:800}
+h2{font-size:20px;font-weight:600}
+.top{background:var(--red);color:#fff;padding:clamp(22px,3.4vw,44px) max(5vw,16px) 22px}
+.top p{margin:8px 0 0;max-width:70ch;opacity:.92}
+.wrap{max-width:1300px;margin:0 auto}
+#src{font-size:14px;margin-top:12px;display:block}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.chip:focus-visible{outline:3px solid #f4b400;outline-offset:2px}
+.main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;padding:24px max(5vw,16px) 48px}
+.filt{background:var(--pan);border-radius:12px;padding:18px;align-self:start;position:sticky;top:12px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 0 4px}
+input,select{width:100%;font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);font-weight:600;margin-top:14px;cursor:pointer}.chk input{width:22px;min-height:22px;accent-color:var(--red)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 14px Inter,sans-serif;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{border-top:3px solid var(--ink);padding-top:8px}.kpi.r{border-color:var(--red)}.kpi b{display:block;font:800 clamp(22px,3vw,32px)/1.1 Archivo,sans-serif;white-space:nowrap}.kpi span{font-size:13px;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:8px 0 10px}
+.note{background:var(--warnbg);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top}
+td.d{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ttl{font-weight:600}.sub{color:var(--mut);font-size:13px}
+.st{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--pan);white-space:nowrap}
+.st.v{background:var(--okbg);color:var(--ok)}.st.w{background:var(--warnbg);color:var(--warn)}
+.cp{font:500 12px Inter,sans-serif;border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:6px;padding:2px 6px;cursor:pointer;margin-left:4px}
+.pg{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:16px}
+.empty{padding:40px 10px;text-align:center;color:var(--mut)}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;font-weight:600;min-height:32px}
+a{color:inherit}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px;font-size:14px}.nav a{color:#fff;opacity:.8;text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}.nav a[aria-current]{opacity:1;border-color:#fff;font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.filt{position:static}}
+@media(max-width:600px){table{font-size:13px}.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<nav class="nav"><a href="index.html" aria-current="page">Contrataciones menores (≤ 8 UIT)</a><a href="procesos.html">Procedimientos de selección (&gt; 8 UIT)</a></nav>
+<h1>Contrataciones menores a 8 UIT</h1>
+<p>Requerimientos de hasta 8 UIT (S/ 44,000 en 2026) que las entidades publican en la Pladicop para pedir cotizaciones. Los datos se toman del buscador público del SEACE y se actualizan cada 3 horas.</p>
+<span id="src">Cargando datos…</span>
+</div></header>
+
+<main class="main wrap">
+<form class="filt" id="f" autocomplete="off">
+<h2>Filtros</h2>
+<label class="chk"><input type="checkbox" id="abiertas"> Solo abiertas para cotizar</label>
+<label for="q">Palabra clave</label><input id="q" placeholder="ej. útiles, mantenimiento, laptop">
+<label for="ent">Entidad</label><input id="ent" list="entl" placeholder="Nombre o parte del nombre"><datalist id="entl"></datalist>
+<label>Objeto</label><div class="chips" id="obj"></div>
+<label for="est">Estado</label><select id="est"><option value="">Todos</option></select>
+<div id="regw" hidden><label for="reg">Región</label><select id="reg"><option value="">Todas</option></select></div>
+<label>Publicado entre</label>
+<div class="two"><input id="d1" type="date" aria-label="Desde"><input id="d2" type="date" aria-label="Hasta"></div>
+<div class="chips" style="margin-top:8px" id="rng"><button type="button" class="chip" data-r="0">Hoy</button><button type="button" class="chip" data-r="7">7 días</button><button type="button" class="chip" data-r="30">30 días</button></div>
+<div class="two" style="margin-top:16px"><button class="btn" type="reset" id="clr">Limpiar</button><button class="btn" type="button" id="cp">Copiar CSV</button></div>
+<p class="hint" id="cpmsg" aria-live="polite"></p>
+</form>
+
+<section>
+<div class="kpis">
+<div class="kpi"><b id="k1">0</b><span>contrataciones encontradas</span></div>
+<div class="kpi r"><b id="k2">0</b><span>abiertas para cotizar ahora</span></div>
+<div class="kpi"><b id="k3">0</b><span>cierran en las próximas 48 h</span></div>
+</div>
+<div class="note" id="note" hidden></div>
+<div class="bar"><span class="sub" id="cnt"></span>
+<select id="ord" aria-label="Ordenar" style="width:auto"><option value="pd">Publicación más reciente</option><option value="fa">Cierre de cotización más próximo</option><option value="pa">Publicación más antigua</option></select></div>
+<table class="stack"><thead><tr><th>Publicado</th><th>Entidad y contratación</th><th>Objeto</th><th>Cotización hasta</th><th>Estado</th></tr></thead><tbody id="tb"></tbody></table>
+<div class="pg"><button class="btn" id="prev" type="button">Anterior</button><span id="pgi" class="sub"></span><button class="btn" id="next" type="button">Siguiente</button></div>
+
+<details><summary>Cómo cotizar y de dónde salen los datos</summary>
+<p>Para ver los términos de referencia y enviar tu cotización, busca el número de contratación (botón Copiar) en el <a href="https://prod6.seace.gob.pe/buscador-publico/contrataciones" target="_blank" rel="noopener">buscador público de contratos menores del SEACE</a>. Para cotizar necesitas RNP vigente y usuario SEACE.</p>
+<p class="hint">Esta página guarda las contrataciones publicadas en los últimos 120 días y las que siguen abiertas. "Abiertas" se calcula con la fecha y hora de fin de cotización (hora de Lima).</p>
+</details>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PER=50;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const two=n=>String(n).padStart(2,'0');
+const limaNow=()=>{const d=new Date(Date.now()-5*3600e3);return d.getUTCFullYear()+'-'+two(d.getUTCMonth()+1)+'-'+two(d.getUTCDate())+'T'+two(d.getUTCHours())+':'+two(d.getUTCMinutes())};
+const shift=(iso,h)=>{const d=new Date(iso+':00Z');d.setUTCHours(d.getUTCHours()+h);return d.toISOString().slice(0,16)};
+const show=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4)+(iso.slice(11,16)&&iso.slice(11,16)!=='00:00'?' '+iso.slice(11,16):''):'—';
+let DATA=[],VIEW=[],page=0,objSel=new Set(),NOW=limaNow();
+
+function demo(){const ents=['Municipalidad Provincial de Ejemplo','Municipalidad Distrital Modelo','Gobierno Regional Demo','Hospital Regional de Muestra','UGEL Ejemplo','Programa Nacional Ficticio','Universidad Nacional de Prueba'];
+const it=[['Bien','Adquisición de útiles de escritorio'],['Bien','Adquisición de tóner para impresoras'],['Bien','Adquisición de materiales de limpieza'],['Bien','Adquisición de laptops para personal administrativo'],['Servicio','Servicio de mantenimiento de aire acondicionado'],['Servicio','Servicio de fumigación y desratización'],['Servicio','Contratación de locador para apoyo administrativo'],['Servicio','Servicio de impresión de material informativo'],['Obra','Reparación de cerco perimétrico'],['Consultoría de Obra','Elaboración de ficha técnica de mantenimiento']];
+let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647;const out=[];
+for(let i=0;i<90;i++){const x=it[Math.floor(r()*it.length)];const pub=shift(NOW,-Math.floor(r()*24*25));const fin=shift(pub,24*(2+Math.floor(r()*5)));
+out.push({id:i,nro:'EJEMPLO-'+String(i+1).padStart(3,'0'),desc:x[1],obj:x[0],ent:ents[Math.floor(r()*ents.length)],pub,ini:pub,fin,est:fin>=NOW?'Vigente':(r()>.5?'Culminado':'Desierto')})}return out.sort((a,b)=>b.pub.localeCompare(a.pub))}
+
+const opts=(sel,vals,all)=>{const cur=sel.value;sel.innerHTML='<option value="">'+all+'</option>'+vals.map(v=>'<option>'+esc(v)+'</option>').join('');if(vals.includes(cur))sel.value=cur};
+const uniq=k=>[...new Set(DATA.map(x=>x[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+let saved={};try{saved=JSON.parse(localStorage.getItem('m8-f')||'{}')}catch(_){}
+function save(){try{localStorage.setItem('m8-f',JSON.stringify({q:$('q').value,ent:$('ent').value,est:$('est').value,reg:$('reg').value,d1:$('d1').value,d2:$('d2').value,ab:$('abiertas').checked,obj:[...objSel],ord:$('ord').value}))}catch(_){}}
+function setup(){opts($('est'),uniq('est'),'Todos');opts($('reg'),uniq('reg'),'Todas');$('regw').hidden=!uniq('reg').length;
+if(saved.est)$('est').value=saved.est;if(saved.reg)$('reg').value=saved.reg;saved.est=saved.reg='';
+$('entl').innerHTML=uniq('ent').slice(0,3000).map(v=>'<option value="'+esc(v)+'">').join('');
+$('obj').innerHTML=uniq('obj').map(o=>'<button type="button" class="chip" aria-pressed="'+objSel.has(o)+'" data-o="'+esc(o)+'">'+esc(o)+'</button>').join('');run()}
+const open=x=>x.fin&&x.fin>=NOW&&!/culmin|desiert|cancel|anul/i.test(x.est||'');
+function run(){NOW=limaNow();const q=norm($('q').value).split(/\s+/).filter(Boolean),en=norm($('ent').value).trim(),est=$('est').value,reg=$('reg').value,d1=$('d1').value,d2=$('d2').value,ab=$('abiertas').checked;
+VIEW=DATA.filter(x=>{if(ab&&!open(x))return false;if(objSel.size&&!objSel.has(x.obj))return false;if(est&&x.est!==est)return false;if(reg&&x.reg!==reg)return false;
+const p=(x.pub||'').slice(0,10);if(d1&&(!p||p<d1))return false;if(d2&&(!p||p>d2))return false;
+if(en&&!(x._e??=norm(x.ent)).includes(en))return false;if(q.length){const h=x._h??=norm(x.desc+' '+x.nro+' '+x.ent);if(!q.every(w=>h.includes(w)))return false}return true});
+const o=$('ord').value;VIEW.sort(o==='pd'?(a,b)=>(b.pub||'').localeCompare(a.pub||''):o==='pa'?(a,b)=>(a.pub||'9').localeCompare(b.pub||'9'):(a,b)=>((open(b)-open(a))||(a.fin||'9').localeCompare(b.fin||'9')));
+const ab48=shift(NOW,48);$('k1').textContent=VIEW.length.toLocaleString('es-PE');$('k2').textContent=VIEW.filter(open).length.toLocaleString('es-PE');$('k3').textContent=VIEW.filter(x=>open(x)&&x.fin<=ab48).length.toLocaleString('es-PE');
+page=0;draw();save()}
+function draw(){const pages=Math.max(1,Math.ceil(VIEW.length/PER));page=Math.min(page,pages-1);const rows=VIEW.slice(page*PER,page*PER+PER),soon=shift(NOW,48);
+$('tb').innerHTML=rows.length?rows.map((x,i)=>{const op=open(x);return '<tr><td class="d">'+esc(show(x.pub))+'</td><td><div class="ttl">'+esc(x.desc||'(sin descripción)')+'</div><div class="sub">'+esc(x.ent)+'</div><div class="sub">'+esc(x.nro)+(x.nro?'<button type="button" class="cp" data-c="'+esc(x.nro)+'">Copiar</button>':'')+(x.monto!=null?' · S/ '+esc(Math.round(x.monto).toLocaleString('es-PE')):'')+'</div></td><td>'+esc(x.obj)+'</td><td class="d">'+esc(show(x.fin))+'</td><td><span class="st'+(op?(x.fin<=soon?' w':' v'):'')+'">'+esc(op?(x.fin<=soon?'Cierra pronto':'Abierta'):(x.est||'—'))+'</span></td></tr>'}).join(''):'<tr><td colspan="5" class="empty">'+(DATA.length?'Ninguna contratación coincide con estos filtros.':'Sin datos todavía.')+'</td></tr>';
+$('pgi').textContent='Página '+(page+1)+' de '+pages;$('prev').disabled=page===0;$('next').disabled=page>=pages-1;
+$('cnt').textContent=VIEW.length.toLocaleString('es-PE')+' de '+DATA.length.toLocaleString('es-PE')+' contrataciones guardadas'}
+
+['q','ent','d1','d2','ord'].forEach(k=>{if(saved[k])$(k).value=saved[k]});$('abiertas').checked=saved.ab??true;objSel=new Set(saved.obj||[]);
+$('obj').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;objSel.has(o)?objSel.delete(o):objSel.add(o);b.setAttribute('aria-pressed',objSel.has(o));run()};
+$('rng').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;$('d1').value=shift(NOW,-24*+b.dataset.r).slice(0,10);$('d2').value='';run()};
+let tm;$('f').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,150)};$('f').onsubmit=e=>e.preventDefault();
+$('clr').onclick=()=>setTimeout(()=>{objSel.clear();setup()},0);$('ord').onchange=run;
+const top=()=>scrollTo({top:$('tb').closest('section').offsetTop-10});
+$('prev').onclick=()=>{page--;draw();top()};$('next').onclick=()=>{page++;draw();top()};
+$('tb').onclick=async e=>{const b=e.target.closest('[data-c]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.c);b.textContent='Copiado'}catch(_){b.textContent='No se pudo'}setTimeout(()=>b.textContent='Copiar',1500)};
+$('cp').onclick=async()=>{const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const txt=['Publicado,Número,Entidad,Descripción,Objeto,Inicio cotización,Fin cotización,Estado'].concat(VIEW.slice(0,5000).map(x=>[show(x.pub),x.nro,x.ent,x.desc,x.obj,show(x.ini),show(x.fin),x.est].map(c).join(','))).join('\n');
+try{await navigator.clipboard.writeText(txt);$('cpmsg').textContent='Copiado: '+Math.min(VIEW.length,5000).toLocaleString('es-PE')+' filas. Pégalo en Excel o Sheets.'}catch(_){$('cpmsg').textContent='Tu navegador no permitió copiar.'}};
+
+fetch('data/menores.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{DATA=(d.items||[]).map(x=>({...x,nro:String(x.nro??''),desc:String(x.desc??''),ent:String(x.ent??''),obj:String(x.obj??''),est:String(x.est??''),reg:String(x.reg??''),pub:String(x.pub??''),fin:String(x.fin??''),ini:String(x.ini??'')}));
+$('src').textContent='Actualizado: '+show(String(d.actualizado||''))+' (hora de Lima) · '+DATA.length.toLocaleString('es-PE')+' contrataciones';setup()})
+.catch(()=>{DATA=demo();$('src').textContent='Vista previa con datos de ejemplo';const n=$('note');n.hidden=false;n.textContent='Estás viendo contrataciones de ejemplo inventadas para probar los filtros. No son reales: los datos reales aparecen cuando el recolector automático esté instalado.';setup()});
+}
+</script>
+</body>
+</html>
